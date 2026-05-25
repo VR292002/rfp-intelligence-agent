@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RFP Intelligence Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 { font-size: 1.4rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .subtitle { font-size: 0.85rem; color: #64748b; margin-bottom: 24px; }
+
+    .input-row {
+      display: flex; gap: 8px; margin-bottom: 24px;
+    }
+    input {
+      flex: 1; padding: 10px 14px; border-radius: 8px;
+      border: 1px solid #334155; background: #1e293b;
+      color: #e2e8f0; font-size: 0.9rem;
+    }
+    input:focus { outline: none; border-color: #6366f1; }
+    button {
+      padding: 10px 18px; border-radius: 8px; border: none;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    .btn-primary { background: #6366f1; color: #fff; }
+    .btn-approve { background: #10b981; color: #fff; }
+    .btn-reject  { background: #ef4444; color: #fff; }
+    .btn-annotate { background: #f59e0b; color: #000; }
+
+    .card {
+      background: #1e293b; border-radius: 12px;
+      padding: 20px; margin-bottom: 16px;
+      border: 1px solid #334155;
+    }
+    .card-title {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 14px;
+    }
+
+    /* Score meter */
+    .score-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .score-big { font-size: 2.8rem; font-weight: 800; color: #6366f1; }
+    .score-label { font-size: 0.85rem; color: #94a3b8; }
+    .meter-bar {
+      height: 10px; border-radius: 99px;
+      background: #334155; overflow: hidden; flex: 1;
+    }
+    .meter-fill { height: 100%; border-radius: 99px; background: #6366f1; transition: width 0.6s; }
+
+    /* Pill badges */
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill {
+      padding: 4px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: 600;
+    }
+    .pill-met     { background: #064e3b; color: #34d399; }
+    .pill-partial { background: #451a03; color: #fbbf24; }
+    .pill-gap     { background: #450a0a; color: #f87171; }
+    .pill-red     { background: #450a0a; color: #f87171; }
+    .pill-amber   { background: #451a03; color: #fbbf24; }
+    .pill-green   { background: #064e3b; color: #34d399; }
+
+    /* Requirements table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th { text-align: left; padding: 8px 10px; color: #64748b; border-bottom: 1px solid #334155; font-weight: 600; }
+    td { padding: 8px 10px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .status-met     { color: #34d399; font-weight: 700; }
+    .status-partial { color: #fbbf24; font-weight: 700; }
+    .status-gap     { color: #f87171; font-weight: 700; }
+
+    /* Risk list */
+    .risk-item {
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 8px;
+      border-left: 4px solid;
+    }
+    .risk-Red    { border-color: #ef4444; background: #1a0a0a; }
+    .risk-Amber  { border-color: #f59e0b; background: #1a1000; }
+    .risk-Green  { border-color: #10b981; background: #0a1a0f; }
+    .risk-type   { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+    .risk-desc   { font-size: 0.82rem; line-height: 1.5; }
+    .risk-ref    { font-size: 0.7rem; color: #475569; margin-top: 4px; }
+
+    /* Decision panel */
+    .decision-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    textarea {
+      width: 100%; padding: 10px 14px; border-radius: 8px;
+      border: 1px solid #334155; background: #1e293b;
+      color: #e2e8f0; font-size: 0.85rem; resize: vertical;
+      margin-bottom: 10px; min-height: 70px;
+    }
+    textarea:focus { outline: none; border-color: #6366f1; }
+
+    .status-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 99px;
+      font-size: 0.72rem; font-weight: 700;
+    }
+    .badge-pending   { background: #1e3a5f; color: #60a5fa; }
+    .badge-completed { background: #064e3b; color: #34d399; }
+
+    .signal-item {
+      padding: 8px 12px; background: #0f172a; border-radius: 6px;
+      font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px;
+      border-left: 3px solid #6366f1;
+    }
+
+    .empty { color: #475569; font-size: 0.85rem; font-style: italic; }
+    .error { color: #f87171; font-size: 0.85rem; padding: 12px; background: #1a0a0a; border-radius: 8px; }
+    .loading { color: #6366f1; font-size: 0.85rem; }
+
+    .section-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; border: 1px solid #334155; background: #1e293b; color: #94a3b8;
+    }
+    .tab.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+  </style>
+</head>
+<body>
+
+<h1>🔍 RFP Intelligence Dashboard</h1>
+<p class="subtitle">IdeaBox AI · Forward Deployed Engineer · MCP App</p>
+
+<!-- Thread input -->
+<div class="input-row">
+  <input id="threadInput" type="text" placeholder="Enter thread_id (e.g. rfp-fc7e3aa9)" />
+  <button class="btn-primary" onclick="loadAnalysis()">Load Analysis</button>
+</div>
+
+<div id="status"></div>
+<div id="dashboard" style="display:none">
+
+  <!-- Tabs -->
+  <div class="section-tabs">
+    <div class="tab active" onclick="showTab('overview')">Overview</div>
+    <div class="tab" onclick="showTab('requirements')">Requirements</div>
+    <div class="tab" onclick="showTab('risks')">Risks</div>
+    <div class="tab" onclick="showTab('signals')">Competitive</div>
+    <div class="tab" onclick="showTab('review')">Human Review</div>
+  </div>
+
+  <!-- Overview Tab -->
+  <div id="tab-overview">
+    <div class="card">
+      <div class="card-title">Fit Score</div>
+      <div class="score-row">
+        <div class="score-big" id="overallScore">—</div>
+        <div style="flex:1">
+          <div class="meter-bar"><div class="meter-fill" id="scoreMeter" style="width:0%"></div></div>
+          <div class="score-label" id="gapSummary" style="margin-top:6px">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Risk Summary</div>
+      <div class="pills" id="riskPills"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">RFP File</div>
+      <div id="rfpMeta" style="font-size:0.85rem; color:#94a3b8"></div>
+    </div>
+  </div>
+
+  <!-- Requirements Tab -->
+  <div id="tab-requirements" style="display:none">
+    <div class="card">
+      <div class="card-title">Requirement Fit Scores</div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Category</th><th>Description</th><th>Status</th><th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="reqTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Risks Tab -->
+  <div id="tab-risks" style="display:none">
+    <div class="card">
+      <div class="card-title">Risk & Compliance Report</div>
+      <div id="riskList"></div>
+    </div>
+  </div>
+
+  <!-- Competitive Tab -->
+  <div id="tab-signals" style="display:none">
+    <div class="card">
+      <div class="card-title">Competitive Signals</div>
+      <div id="signalList"></div>
+    </div>
+  </div>
+
+  <!-- Human Review Tab -->
+  <div id="tab-review" style="display:none">
+    <div class="card">
+      <div class="card-title">Review Status</div>
+      <div id="reviewStatus" style="margin-bottom:16px"></div>
+
+      <div id="decisionPanel">
+        <p style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px">
+          Submit your decision to resume the analysis pipeline:
+        </p>
+        <textarea id="reviewNotes" placeholder="Optional reviewer notes or annotations..."></textarea>
+        <div class="decision-row">
+          <button class="btn-approve" onclick="submitDecision('approve')">✓ Approve</button>
+          <button class="btn-annotate" onclick="submitDecision('annotate')">✎ Annotate</button>
+          <button class="btn-reject" onclick="submitDecision('reject')">✗ Reject</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentThreadId = null;
+  let currentData = null;
+
+  function showTab(name) {
+    ['overview','requirements','risks','signals','review'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+    });
+    document.querySelectorAll('.tab').forEach((el, i) => {
+      el.classList.toggle('active', el.textContent.toLowerCase().includes(name) || 
+        (name === 'overview' && el.textContent === 'Overview') ||
+        (name === 'requirements' && el.textContent === 'Requirements') ||
+        (name === 'risks' && el.textContent === 'Risks') ||
+        (name === 'signals' && el.textContent === 'Competitive') ||
+        (name === 'review' && el.textContent === 'Human Review')
+      );
+    });
+  }
+
+  function setStatus(msg, type='loading') {
+    const el = document.getElementById('status');
+    if (!msg) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="${type}" style="margin-bottom:16px">${msg}</div>`;
+  }
+
+  async function callMcpTool(toolName, args) {
+    return new Promise((resolve, reject) => {
+      const id = Math.random().toString(36).slice(2);
+      const handler = (e) => {
+        if (e.data?.type === 'mcpToolResult' && e.data?.id === id) {
+          window.removeEventListener('message', handler);
+          if (e.data.error) reject(new Error(e.data.error));
+          else resolve(e.data.result);
+        }
+      };
+      window.addEventListener('message', handler);
+      window.parent.postMessage({ type: 'mcpToolCall', id, tool: toolName, args }, '*');
+
+      // Fallback: direct API call if not in MCP iframe
+      setTimeout(async () => {
+        window.removeEventListener('message', handler);
+        try {
+          const base = 'http://localhost:8000';
+          let res;
+          if (toolName === 'get_rfp_analysis') {
+            res = await fetch(`${base}/intelligence/${args.thread_id}`);
+          } else if (toolName === 'submit_review_decision') {
+            res = await fetch(`${base}/review/${args.thread_id}/decision`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({action: args.action, notes: args.notes || ''})
+            });
+          }
+          if (res && res.ok) resolve(await res.json());
+          else reject(new Error('API call failed'));
+        } catch(e) { reject(e); }
+      }, 300);
+    });
+  }
+
+  async function loadAnalysis() {
+    const threadId = document.getElementById('threadInput').value.trim();
+    if (!threadId) { setStatus('Please enter a thread ID.', 'error'); return; }
+    currentThreadId = threadId;
+    setStatus('⏳ Loading analysis...');
+
+    try {
+      const data = await callMcpTool('get_rfp_analysis', { thread_id: threadId });
+      if (data.error) { setStatus(`Error: ${data.error}`, 'error'); return; }
+      currentData = data;
+      renderDashboard(data);
+      setStatus('');
+      document.getElementById('dashboard').style.display = '';
+    } catch(e) {
+      setStatus(`Failed to load: ${e.message}`, 'error');
+    }
+  }
+
+  function renderDashboard(data) {
+    // Overview
+    const score = data.fit_score_card?.overall_score ?? 0;
+    document.getElementById('overallScore').textContent = (score * 100).toFixed(0) + '%';
+    document.getElementById('scoreMeter').style.width = (score * 100) + '%';
+    document.getElementById('gapSummary').textContent = data.fit_score_card?.gap_summary ?? '';
+    document.getElementById('rfpMeta').textContent = `File: ${data.rfp_file} · Thread: ${data.thread_id}`;
+
+    // Risk pills
+    const risks = data.risks ?? [];
+    const red = risks.filter(r => r.severity === 'Red').length;
+    const amber = risks.filter(r => r.severity === 'Amber').length;
+    const green = risks.filter(r => r.severity === 'Green').length;
+    document.getElementById('riskPills').innerHTML = `
+      <span class="pill pill-red">${red} Red</span>
+      <span class="pill pill-partial">${amber} Amber</span>
+      <span class="pill pill-met">${green} Green</span>
+    `;
+
+    // Requirements table
+    const scores = data.fit_score_card?.scores ?? [];
+    const reqs = data.requirements ?? [];
+    const reqMap = {};
+    reqs.forEach(r => reqMap[r.id] = r);
+    document.getElementById('reqTable').innerHTML = scores.map(s => {
+      const req = reqMap[s.req_id] || {};
+      return `<tr>
+        <td><strong>${s.req_id}</strong></td>
+        <td>${req.category ?? '—'}</td>
+        <td style="max-width:280px">${req.description ?? s.justification}</td>
+        <td class="status-${s.status.toLowerCase()}">${s.status}</td>
+        <td>${(s.confidence * 100).toFixed(0)}%</td>
+      </tr>`;
+    }).join('');
+
+    // Risks
+    document.getElementById('riskList').innerHTML = risks.length
+      ? risks.map(r => `
+        <div class="risk-item risk-${r.severity}">
+          <div class="risk-type">${r.severity} · ${r.type}</div>
+          <div class="risk-desc">${r.description}</div>
+          <div class="risk-ref">${r.source_ref}</div>
+        </div>`).join('')
+      : '<div class="empty">No risks identified.</div>';
+
+    // Competitive signals
+    const signals = data.competitive_signals ?? [];
+    document.getElementById('signalList').innerHTML = signals.length
+  ? signals.map(s => `
+      <div class="signal-item">
+        <strong>${s.severity ?? 'Signal'}</strong>: ${s.signal ?? ''}
+        <br>
+        <span style="font-size:0.72rem;color:#64748b">
+          Requirement: ${s.affected_requirement_id ?? 'N/A'} · Source: ${s.source_ref ?? 'N/A'}
+        </span>
+      </div>
+    `).join('')
+  : '<div class="empty">No competitive signals detected.</div>';
+
+    // Review status
+    const review = data.human_review ?? {};
+    const badgeClass = review.status === 'Completed' ? 'badge-completed' : 'badge-pending';
+    document.getElementById('reviewStatus').innerHTML = `
+      <span class="status-badge ${badgeClass}">${review.status ?? 'Pending'}</span>
+      ${review.action ? `<span style="margin-left:10px;font-size:0.85rem;color:#94a3b8">Action: <strong>${review.action}</strong></span>` : ''}
+      ${review.notes ? `<p style="margin-top:8px;font-size:0.82rem;color:#64748b">${review.notes}</p>` : ''}
+    `;
+    document.getElementById('decisionPanel').style.display =
+      review.status === 'Completed' ? 'none' : '';
+  }
+
+  async function submitDecision(action) {
+    if (!currentThreadId) return;
+    const notes = document.getElementById('reviewNotes').value;
+    setStatus(`⏳ Submitting decision: ${action}...`);
+    try {
+      const result = await callMcpTool('submit_review_decision', {
+        thread_id: currentThreadId, action, notes
+      });
+      setStatus(`✅ Decision submitted: ${action}. Reloading...`);
+      setTimeout(() => loadAnalysis(), 2000);
+    } catch(e) {
+      setStatus(`Failed: ${e.message}`, 'error');
+    }
+  }
+</script>
+</body>
+</html>
